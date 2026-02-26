@@ -5,11 +5,12 @@ def reverse_complement(seq: str) -> str:
     return "".join(comp.get(b, b) for b in reversed(seq))
 
 def gc_content(seq: str) -> float:
-    if not seq:
+    seq = seq.upper()
+    gc = seq.count("G") + seq.count("C")
+    total = len(seq)
+    if total == 0:
         return 0.0
-    s = seq.upper()
-    gc = sum(1 for c in s if c in ("G", "C"))
-    return round((gc / len(s)) * 100, 2)
+    return round((gc / total) * 100, 2)
 
 def parse_hgvs(hgvs: str) -> dict:
     # simple parser (basic)

@@ -8,5 +8,5 @@ router = APIRouter()
 def health(settings: Settings = Depends(get_settings)):
     return {
         "status": "ok",
-        "api_key_loaded": settings.openai_api_key != ""
+        "api_key_loaded": settings.api_key != ""
     }

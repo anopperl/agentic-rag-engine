@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from app.core.config import settings
 from app.tools.registry import registry
 from app.tools.bio_tools import gc_content, reverse_complement, parse_hgvs
+from app.schemas.tools import GcContentArgs, ReverseComplementArgs, ParseHgvsArgs
 
 from app.api.routes_tools import router as tools_router
 from app.api.routes_agent import router as agent_router
@@ -15,21 +16,24 @@ from app.api.routes_chat import router as chat_router
 async def lifespan(app: FastAPI):
     # Startup section
     registry.register(
-        name="reverse_complement",
-        description="Return reverse complement of DNA sequence",
-        handler=reverse_complement,
+        name="gc_content",
+        description="Return GC percentage of a DNA sequence",
+        handler=gc_content,
+        args_model=GcContentArgs,
     )
 
     registry.register(
-        name="gc_content",
-        description="Return GC percentage",
-        handler=gc_content,
+        name="reverse_complement",
+        description="Return reverse complement of a DNA sequence",
+        handler=reverse_complement,
+        args_model=ReverseComplementArgs,
     )
 
     registry.register(
         name="parse_hgvs",
-        description="Parse HGVS string",
+        description="Parse HGVS string into simple parts",
         handler=parse_hgvs,
+        args_model=ParseHgvsArgs,
     )
 
     print("Tools registered successfully")

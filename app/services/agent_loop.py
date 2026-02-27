@@ -21,53 +21,47 @@ def _extract_json(text: str) -> Optional[dict]:
         if "```" in t:
             t = t.rsplit("```", 1)[0].strip()
 
-    # Grab first {...}
     a, b = t.find("{"), t.rfind("}")
     if a == -1 or b == -1 or b <= a:
         return None
 
     try:
-        return json.loads(t[a : b + 1])
+        return json.loads(t[a: b + 1])
     except Exception:
         return None
 
 
 def _decision_prompt(user_msg: str) -> str:
-    allowed = [t["name"] for t in registry.list_tools()]
+    # now includes args schema
+    tools = registry.list_tools()
 
     return f"""
 You are a tool-using agent.
 
-Allowed tool names (MUST choose ONLY from this list): {allowed}
-
+You MUST choose a tool ONLY from the list below, and follow its args_schema.
 Return ONLY valid JSON (no extra text).
 Schema:
 {{"tool": "tool_name_or_null", "args": {{...}}}}
 
+Tools:
+{json.dumps(tools, ensure_ascii=False)}
+
 Rules:
-- For GC content requests: tool="gc_content", args={{"seq":"DNA_SEQUENCE"}}
-- For reverse complement requests: tool="reverse_complement", args={{"seq":"DNA_SEQUENCE"}}
-- For HGVS parsing requests: tool="parse_hgvs", args={{"hgvs":"FULL_STRING"}}
-- If no tool needed: tool=null
+- If user asks GC content for a DNA sequence => tool="gc_content"
+- If user asks reverse complement => tool="reverse_complement"
+- If user asks to parse HGVS => tool="parse_hgvs"
+- If no tool is needed => tool=null
 
 User message: {user_msg}
 """.strip()
 
 
 async def run_agent(message: str, settings: Settings) -> str:
-    """
-    Agent loop:
-    1) LLM decides tool + args (strict JSON)
-    2) Validate tool name
-    3) Execute tool
-    4) Return tool result directly (no hallucination)
-    """
-
     client = get_llm_client(settings)
 
-    # 1) Decide tool
+    # 1) LLM decides tool + args
     dec = client.chat.completions.create(
-        model=settings.model,
+        model=settings.model,  # ✅ your Settings uses `model`
         messages=[{"role": "system", "content": _decision_prompt(message)}],
         temperature=0,
     )
@@ -75,7 +69,7 @@ async def run_agent(message: str, settings: Settings) -> str:
     decision_text = dec.choices[0].message.content or ""
     decision = _extract_json(decision_text)
 
-    # If decision invalid -> fallback normal chat
+    # If decision invalid -> normal chat
     if not decision or "tool" not in decision:
         normal = client.chat.completions.create(
             model=settings.model,
@@ -85,9 +79,9 @@ async def run_agent(message: str, settings: Settings) -> str:
         return normal.choices[0].message.content or ""
 
     tool_name = decision.get("tool")
-    args: Dict[str, Any] = decision.get("args") or {}
+    raw_args: Dict[str, Any] = decision.get("args") or {}
 
-    # If no tool -> normal chat
+    # No tool -> normal chat
     if tool_name is None:
         normal = client.chat.completions.create(
             model=settings.model,
@@ -96,29 +90,33 @@ async def run_agent(message: str, settings: Settings) -> str:
         )
         return normal.choices[0].message.content or ""
 
-    # Validate tool name
-    allowed_names = {t["name"] for t in registry.list_tools()}
-    if tool_name not in allowed_names:
-        return f"Tool not allowed: {tool_name}. Allowed: {sorted(list(allowed_names))}"
-
+    # Validate tool exists
     tool = registry.get(tool_name)
     if not tool:
         return f"Tool not found: {tool_name}"
 
-    # 2) Execute tool
+    # 2) Validate args using Pydantic schema (MVP-4 core)
+    args_model = tool.get("args_model")
+    try:
+        if args_model:
+            validated = args_model(**raw_args)
+            args = validated.model_dump()
+        else:
+            args = raw_args
+    except Exception as e:
+        return f"Bad tool args for {tool_name}: {e}"
+
+    # 3) Execute tool
     try:
         result = tool["handler"](**args)
     except Exception as e:
-        return f"Tool error: {e}"
+        return f"Tool error ({tool_name}): {e}"
 
-    # 3) Return result directly (no LLM explanation)
-    # Special formatting for known tools:
+    # 4) Deterministic final reply (no LLM math)
     if tool_name == "gc_content":
-        seq = args.get("seq", "")
-        return f"{seq} ka GC content {result}% hai."
+        return f"{args.get('seq', '')} ka GC content {result}% hai."
     if tool_name == "reverse_complement":
-        seq = args.get("seq", "")
-        return f"{seq} ka reverse complement: {result}"
+        return f"{args.get('seq', '')} ka reverse complement: {result}"
     if tool_name == "parse_hgvs":
         return f"HGVS parsed: {result}"
 

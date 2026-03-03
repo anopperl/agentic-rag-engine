@@ -113,7 +113,7 @@ Create `.env` in the project root:
 API_KEY=your_llm_api_key
 MODEL=llama-3.1-8b-instant
 BASE_URL=https://api.groq.com/openai/v1
-DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/agentdb
+DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5432/<db_name>
 ```
 
 ### 4. Run the app

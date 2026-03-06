@@ -4,8 +4,15 @@ from app.db.session import get_db
 from app.services.vector_memory import ingest, search
 from sqlalchemy import text
 from app.core.config import Settings, get_settings
+from app.services.vector_memory import ingest, search, ingest_doc
 
 router = APIRouter()
+
+class IngestDocRequest(BaseModel):
+  text: str = Field(..., min_length=1)
+  source: str | None = None
+  chunk_size: int = 700
+  overlap: int = 120
 
 class IngestRequest(BaseModel):
     text: str = Field(..., min_length=1)
@@ -33,3 +40,14 @@ def memory_search(req: SearchRequest, db=Depends(get_db)):
 def db_check(db=Depends(get_db)):
     row = db.execute(text("SELECT COUNT(*) FROM memory_chunks")).fetchone()
     return {"count": int(row[0])}
+
+
+@router.post("/memory/ingest-doc")
+def memory_ingest_doc(req: IngestDocRequest, db=Depends(get_db)):
+  return ingest_doc(
+    db,
+    req.text,
+    req.source,
+    chunk_size=req.chunk_size,
+    overlap=req.overlap
+  )

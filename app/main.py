@@ -13,9 +13,7 @@ from app.api.routes_chat import router as chat_router
 from app.api.routes_memory import router as memory_router
 from app.api.routes_docs_agent import router as docs_agent_router
 
-
 from app.db.session import init_db
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

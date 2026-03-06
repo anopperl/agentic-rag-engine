@@ -6,6 +6,7 @@ from typing import List, Dict, Optional
 from sqlalchemy import text
 from app.services.embeddings import embed_text
 from app.db.models import MemoryChunk  # if you use ORM ingest
+from app.services.chunking import chunk_text
 
 def ingest(db, text_value: str, source: Optional[str] = None) -> Dict:
     emb = embed_text(text_value)
@@ -37,3 +38,22 @@ def search(db, query: str, top_k: int = 3) -> List[Dict]:
         {"id": int(r[0]), "text": r[1], "source": r[2], "distance": float(r[3])}
         for r in rows
     ]
+
+def ingest_doc(
+    db,
+    text_value: str,
+    source: str | None = None,
+    chunk_size: int = 700,
+    overlap: int = 120,
+):
+    chunks = chunk_text(text_value, chunk_size=chunk_size, overlap=overlap)
+    ids = []
+    for i, c in enumerate(chunks, start=1):
+        # store each chunk as its own row, include chunk index in source (optional)
+        chunk_source = source
+        if chunk_source:
+            chunk_source = f"{source}#chunk{i}"
+        data = ingest(db, c, chunk_source)
+        ids.append(data["id"])
+    return {"chunks": len(chunks), "ids": ids}
+

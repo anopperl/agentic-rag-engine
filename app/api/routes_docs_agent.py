@@ -20,8 +20,14 @@ def ask_docs(req: AskDocsRequest, settings: Settings = Depends(get_settings), db
     if not hits:
         return {"reply": "DB memory me kuch nahi mila.", "sources": []}
 
-    context = "\n\n".join([f"[{h['id']}] {h.get('source')}\n{h['text']}" for h in hits])
+    #context = "\n\n".join([f"[{h['id']}] {h.get('source')}\n{h['text']}" for h in hits])
+    context_blocks = []
+    for h in hits:
+        context_blocks.append(
+            f"[source={h.get('source')}, id={h['id']}, dist={h['distance']:.4f}]\n{h['text']}"
+        )
 
+    context = "\n\n---\n\n".join(context_blocks)
     resp = client.chat.completions.create(
         model=settings.model,
         messages=[

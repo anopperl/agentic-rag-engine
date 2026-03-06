@@ -17,7 +17,7 @@ def ingest(db, text_value: str, source: Optional[str] = None) -> Dict:
     db.refresh(row)
     return {"id": row.id, "source": row.source}
 
-def search(db, query: str, top_k: int = 3) -> List[Dict]:
+def search(db, query: str, top_k: int = 3, threshold: float = 0.7) -> List[Dict]:
     qemb = embed_text(query)
     qemb_str = "[" + ",".join(str(x) for x in qemb) + "]"
 
@@ -36,7 +36,7 @@ def search(db, query: str, top_k: int = 3) -> List[Dict]:
 
     return [
         {"id": int(r[0]), "text": r[1], "source": r[2], "distance": float(r[3])}
-        for r in rows
+        for r in rows if r[3] <= threshold
     ]
 
 def ingest_doc(

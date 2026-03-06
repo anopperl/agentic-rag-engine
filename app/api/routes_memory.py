@@ -21,6 +21,8 @@ class IngestRequest(BaseModel):
 class SearchRequest(BaseModel):
     query: str = Field(..., min_length=1)
     top_k: int = 3
+    threshold: float = 0.7
+    source: str | None = None
 
 @router.post("/memory/ingest")
 def memory_ingest(req: IngestRequest, db=Depends(get_db)):
@@ -33,7 +35,12 @@ def memory_ingest(req: IngestRequest, db=Depends(get_db)):
     # return {"results": results}
 def memory_search(req: SearchRequest, db=Depends(get_db)):
     print("VECTOR SEARCH RUNNING", req.query, req.top_k)
-    results = search(db, req.query, req.top_k)
+    results = search(db, 
+                     req.query,
+                     top_k=req.top_k,
+                     threshold=req.threshold,
+                     source=req.source,
+                     )
     return {"results": results}
 
 @router.get("/memory/db-check")

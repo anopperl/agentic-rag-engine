@@ -11,12 +11,19 @@ router = APIRouter()
 class AskDocsRequest(BaseModel):
     question: str = Field(..., min_length=1)
     top_k: int = 3
+    threshold: float = 0.7
+    source: str | None = None
 
 @router.post("/agent/ask-docs")
 def ask_docs(req: AskDocsRequest, settings: Settings = Depends(get_settings), db=Depends(get_db)):
     client = get_llm_client(settings)
-
-    hits = search(db, req.question, req.top_k)
+    hits = search(
+        db,
+        req.question,
+        top_k=req.top_k,
+        threshold=req.threshold,
+        source=req.source,
+    )
     if not hits:
         return {"reply": "DB memory me kuch nahi mila.", "sources": []}
 

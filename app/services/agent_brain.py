@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import Any, Dict
+import logging
 
 from app.services.agent_loop import run_agent
 from app.services.vector_memory import search
@@ -7,6 +8,7 @@ from app.services.llm import get_llm_client
 from app.core.config import Settings
 from app.services.planner import plan_route
 
+logger = logging.getLogger(__name__)
 
 def _needs_tool_after_memory(message: str) -> bool:
     msg = message.lower()
@@ -41,9 +43,11 @@ async def run_brain(
     """
 
     route = plan_route(message, settings)
+    logger.info(f"Agent route decided: {route}")
 
     # 1) Tool route
     if route == "tool":
+        logger.info("Executing TOOL route")
         reply = await run_agent(message, settings)
         return {
             "route": "tool",
@@ -53,6 +57,7 @@ async def run_brain(
 
     # 2) Memory route
     if route == "memory":
+        logger.info("Executing MEMORY route")
         hits = search(
             db,
             message,
@@ -72,6 +77,7 @@ async def run_brain(
 
             # memory + tool multi-step
             if _needs_tool_after_memory(message):
+                logger.info("Executing MEMORY + TOOL multi-step flow")
                 client = get_llm_client(settings)
 
                 resp = client.chat.completions.create(
@@ -151,6 +157,7 @@ async def run_brain(
 
     # 3) Chat fallback
     client = get_llm_client(settings)
+    logger.info("Executing CHAT fallback")
     resp = client.chat.completions.create(
         model=settings.model,
         messages=[

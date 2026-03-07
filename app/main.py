@@ -16,6 +16,10 @@ from app.api.routes_agent_run import router as agent_run_router
 
 from app.db.session import init_db
 
+import logging
+
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup section
@@ -58,3 +62,8 @@ app.include_router(agent_router)
 app.include_router(memory_router)
 app.include_router(docs_agent_router)
 app.include_router(agent_run_router)
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)

@@ -7,7 +7,7 @@ from app.services.agent_loop import run_agent
 from app.services.vector_memory import search
 from app.services.llm import get_llm_client
 from app.core.config import Settings
-
+from app.services.planner import plan_route
 
 def _looks_like_bio_tool_query(message: str) -> bool:
     msg = message.lower()
@@ -66,8 +66,11 @@ async def run_brain(
     3) Else -> fallback to normal chat
     """
 
+    route = plan_route(message, settings)
+
+
     # 1) Tool route
-    if _looks_like_bio_tool_query(message):
+    if route == "tool":
         reply = await run_agent(message, settings)
         return {
             "route": "tool",
@@ -76,7 +79,7 @@ async def run_brain(
         }
 
     # 2) RAG / memory route
-    if _looks_like_doc_question(message):
+    if route == "memory":
         hits = search(
             db,
             message,

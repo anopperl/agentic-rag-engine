@@ -12,6 +12,7 @@ from app.api.routes_health import router as health_router
 from app.api.routes_chat import router as chat_router
 from app.api.routes_memory import router as memory_router
 from app.api.routes_docs_agent import router as docs_agent_router
+from app.api.routes_agent_run import router as agent_run_router
 
 from app.db.session import init_db
 
@@ -56,3 +57,4 @@ app.include_router(tools_router)
 app.include_router(agent_router)
 app.include_router(memory_router)
 app.include_router(docs_agent_router)
+app.include_router(agent_run_router)

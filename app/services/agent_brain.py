@@ -1,6 +1,4 @@
-
 from __future__ import annotations
-import re
 from typing import Any, Dict
 
 from app.services.agent_loop import run_agent
@@ -9,9 +7,9 @@ from app.services.llm import get_llm_client
 from app.core.config import Settings
 from app.services.planner import plan_route
 
-def _looks_like_bio_tool_query(message: str) -> bool:
-    msg = message.lower()
 
+def _needs_tool_after_memory(message: str) -> bool:
+    msg = message.lower()
     tool_keywords = [
         "gc content",
         "reverse complement",
@@ -20,35 +18,7 @@ def _looks_like_bio_tool_query(message: str) -> bool:
         "sequence",
         "atgc",
     ]
-
-    if any(k in msg for k in tool_keywords):
-        return True
-
-    # direct DNA sequence pattern
-    if re.search(r"\b[ATGCatgc]{4,}\b", message):
-        return True
-
-    return False
-
-
-def _looks_like_doc_question(message: str) -> bool:
-    msg = message.lower()
-
-    doc_keywords = [
-        "what is",
-        "kya hai",
-        "kya karta hai",
-        "role",
-        "function",
-        "explain",
-        "summarize",
-        "repair",
-        "cancer",
-        "brca1",
-        "brca2",
-    ]
-
-    return any(k in msg for k in doc_keywords)
+    return any(k in msg for k in tool_keywords)
 
 
 async def run_brain(
@@ -60,14 +30,17 @@ async def run_brain(
     source: str | None = None,
 ) -> Dict[str, Any]:
     """
-    Rule-based orchestrator:
-    1) If query looks like bio tool request -> use agent_loop tool flow
-    2) Else if it looks like doc/memory question -> use RAG flow
-    3) Else -> fallback to normal chat
+    Brain routes request to:
+    1) tool
+    2) memory
+    3) chat
+
+    Multi-step addition:
+    If route is memory and message also needs a tool,
+    then do memory search first, then tool execution.
     """
 
     route = plan_route(message, settings)
-
 
     # 1) Tool route
     if route == "tool":
@@ -78,7 +51,7 @@ async def run_brain(
             "sources": [],
         }
 
-    # 2) RAG / memory route
+    # 2) Memory route
     if route == "memory":
         hits = search(
             db,
@@ -97,6 +70,52 @@ async def run_brain(
 
             context = "\n\n---\n\n".join(context_blocks)
 
+            # memory + tool multi-step
+            if _needs_tool_after_memory(message):
+                client = get_llm_client(settings)
+
+                resp = client.chat.completions.create(
+                    model=settings.model,
+                    messages=[
+                        {
+                            "role": "system",
+                            "content": (
+                                "Use the provided CONTEXT to extract the exact biological text or sequence "
+                                "needed to answer the user's request. "
+                                "Return only a rewritten user request that includes the extracted sequence/info. "
+                                "Do not explain anything."
+                            ),
+                        },
+                        {
+                            "role": "system",
+                            "content": f"CONTEXT:\n{context}",
+                        },
+                        {
+                            "role": "user",
+                            "content": message,
+                        },
+                    ],
+                    temperature=0,
+                )
+
+                rewritten_message = resp.choices[0].message.content or message
+
+                tool_reply = await run_agent(rewritten_message, settings)
+
+                return {
+                    "route": "memory+tool",
+                    "reply": tool_reply,
+                    "sources": [
+                        {
+                            "id": h["id"],
+                            "source": h.get("source"),
+                            "distance": h["distance"],
+                        }
+                        for h in hits
+                    ],
+                }
+
+            # normal memory answer
             client = get_llm_client(settings)
             resp = client.chat.completions.create(
                 model=settings.model,
@@ -130,7 +149,7 @@ async def run_brain(
                 ],
             }
 
-    # 3) Normal chat fallback
+    # 3) Chat fallback
     client = get_llm_client(settings)
     resp = client.chat.completions.create(
         model=settings.model,

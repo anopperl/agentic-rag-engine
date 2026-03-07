@@ -30,7 +30,7 @@ def chunk_text(text: str, chunk_size: int = 700, overlap: int = 120) -> List[str
         if chunk:
             chunks.append(chunk)
 
-        # ✅ important: if we reached the end, stop
+        # important: if we reached the end, stop
         if end == n:
             break
 

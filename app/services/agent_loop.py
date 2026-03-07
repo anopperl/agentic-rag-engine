@@ -61,7 +61,7 @@ async def run_agent(message: str, settings: Settings) -> str:
 
     # 1) LLM decides tool + args
     dec = client.chat.completions.create(
-        model=settings.model,  # ✅ your Settings uses `model`
+        model=settings.model,  # your Settings uses `model`
         messages=[{"role": "system", "content": _decision_prompt(message)}],
         temperature=0,
     )

@@ -1,3 +1,4 @@
+import logging
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 
@@ -16,13 +17,21 @@ from app.api.routes_agent_run import router as agent_run_router
 
 from app.db.session import init_db
 
-import logging
 
+# Logging config
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup section
+
+    logger.info("Registering tools...")
+
     registry.register(
         name="gc_content",
         description="Return GC percentage of a DNA sequence",
@@ -44,14 +53,14 @@ async def lifespan(app: FastAPI):
         args_model=ParseHgvsArgs,
     )
 
-    print("Tools registered successfully")
-    
-    init_db(settings) # db ready
+    logger.info("Tools registered successfully")
+
+    init_db(settings)
 
     yield
 
-    # Shutdown section
-    print("App shutting down")
+    logger.info("App shutting down")
+
 
 app = FastAPI(lifespan=lifespan)
 
@@ -62,8 +71,3 @@ app.include_router(agent_router)
 app.include_router(memory_router)
 app.include_router(docs_agent_router)
 app.include_router(agent_run_router)
-
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-)

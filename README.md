@@ -1,181 +1,360 @@
-# Agentic RAG Engine — FastAPI + LLM + RAG
+# Agentic RAG Engine
 
-A small **agentic AI** practice project: **FastAPI** backend with an **LLM-powered agent** with **tool use** and **vector memory (RAG)**. The agent can run bio-informatics tools (GC content, reverse complement, HGVS parsing) and answer questions from ingested documents using semantic search.
+A learning project demonstrating how to build a **tool-enabled AI agent backend** using **FastAPI, PostgreSQL (pgvector), and Retrieval-Augmented Generation (RAG)**.
 
-## About this project
+The system combines **LLM reasoning, tool execution, vector search, and document-based question answering** into a single backend service.
 
-There’s **no product or business use case** here — I built this purely to **learn agentic AI** (LLM agents, tool use, RAG). No strong product logic; just a hands-on project to practice the stack.
-
-It demonstrates:
-
-- **FastAPI** — REST APIs, dependency injection, lifespan, Pydantic validation  
-- **LLM agents** — tool selection by LLM, argument parsing, schema-driven validation  
-- **RAG** — embeddings (sentence-transformers), pgvector, semantic search, context-augmented answers  
-- **PostgreSQL + pgvector** — storing and querying vector embeddings  
-
-The design and implementation are my own; it is not a tutorial copy or fork. I use this repo as a portfolio piece to show what I built while learning.
+This project was built as a **hands-on exploration of modern AI backend architecture**, focusing on agent orchestration, tool usage, and semantic retrieval.
 
 ---
 
-## Tech Stack
+# What This Project Demonstrates
 
-| Layer | Technology |
-|-------|------------|
-| API | FastAPI |
-| LLM | OpenAI-compatible API (e.g. Groq, OpenAI) |
-| Validation | Pydantic |
-| Database | PostgreSQL + **pgvector** |
-| ORM | SQLAlchemy 2.0 |
-| Embeddings | sentence-transformers (all-MiniLM-L6-v2, 384-dim) |
+This project shows how to build an **agentic AI backend system** with the following capabilities:
 
----
+- LLM-based chat responses
+- Automatic tool selection and execution
+- Vector-based semantic search
+- Retrieval-Augmented Generation (RAG)
+- Multi-step agent reasoning
+- Document ingestion with chunking and embeddings
+- Containerized deployment using Docker
 
-## Features
-
-- **Health** — Basic liveness/readiness.
-- **Chat** — Simple LLM chat (no tools).
-- **Agent chat** — LLM decides which tool to call and with what arguments; tools are validated via Pydantic schemas.
-- **Tools** — Registry of callable tools: `gc_content`, `reverse_complement`, `parse_hgvs` (DNA / HGVS).
-- **Memory (RAG)** — Ingest text → embed → store in pgvector; search by semantic similarity.
-- **Ask-docs** — Question → vector search → top chunks as context → LLM answers using only that context.
+The goal of the project is to **understand how modern AI applications combine LLMs, tools, and vector databases**.
 
 ---
 
-## Project Structure
+# Key Features
+
+## 1. LLM Chat
+
+A basic chat endpoint powered by an OpenAI-compatible LLM API.
+
+Endpoint:
+
+```
+POST /chat
+```
+
+---
+
+## 2. Tool-Based AI Agent
+
+The system includes an AI agent that can **automatically choose and execute tools**.
+
+Implemented tools include:
+
+- GC content calculation for DNA sequences
+- Reverse complement generation
+- HGVS variant parsing
+
+Tools are registered dynamically and validated using **Pydantic schemas**.
+
+Endpoint:
+
+```
+POST /agent/chat
+```
+
+Example request:
+
+```
+{
+  "message": "ATGC ka GC content batao"
+}
+```
+
+---
+
+## 3. Agent Brain (Query Orchestration)
+
+An orchestration layer called **Agent Brain** decides how to handle each user request.
+
+Routing logic:
+
+```
+User Query
+   ↓
+Agent Brain
+   ↓
+Tool Route | Memory Route | Chat Route
+```
+
+Depending on the query, the system can:
+
+- execute a tool
+- search vector memory
+- answer directly using the LLM
+
+---
+
+## 4. Multi-Step Agent Reasoning
+
+The system supports **multi-step agent workflows**, where the agent can combine memory retrieval and tool execution.
+
+Example flow:
+
+```
+User Query
+   ↓
+Agent Brain
+   ↓
+Memory Search (RAG)
+   ↓
+Extract Relevant Context
+   ↓
+Execute Tool (if needed)
+   ↓
+Return Final Answer
+```
+
+### Example 1 — Document Question (RAG)
+
+User request:
+
+```
+What does BRCA1 do?
+```
+
+Steps performed by the system:
+
+1. Agent Brain routes the query to **memory search**
+2. Vector database retrieves relevant document chunks
+3. Retrieved context is sent to the LLM
+4. LLM generates the final answer
+
+---
+
+### Example 2 — Tool Execution
+
+User request:
+
+```
+Calculate GC content of sequence ATGCGCGTAA
+```
+
+Steps performed:
+
+1. Agent Brain detects a **DNA sequence request**
+2. Query is routed to the **tool agent**
+3. The `gc_content` tool is executed
+4. The result is returned to the user
+
+---
+
+### Example 3 — Multi-Step Workflow
+
+User request:
+
+```
+Use BRCA1 DNA sequence and calculate GC content
+```
+
+Steps performed:
+
+1. Agent Brain retrieves BRCA1 related data from memory
+2. Relevant sequence is extracted from retrieved context
+3. Agent calls the `gc_content` tool
+4. Final result is returned
+
+This demonstrates **multi-step reasoning combining RAG and tool execution**.
+
+---
+
+## 5. Retrieval-Augmented Generation (RAG)
+
+The project implements a **RAG pipeline**.
+
+Documents are:
+
+1. split into chunks
+2. converted into embeddings
+3. stored in PostgreSQL using pgvector
+4. retrieved using semantic similarity search
+
+Features implemented:
+
+- document chunking
+- vector embedding storage
+- semantic similarity search
+- similarity threshold filtering
+- optional metadata filtering
+
+---
+
+## 6. Vector Database
+
+Embeddings are stored in:
+
+```
+PostgreSQL + pgvector
+```
+
+This allows efficient **vector similarity search** directly inside the database.
+
+---
+
+## 7. Document Ingestion
+
+The system supports ingestion of long documents with automatic chunking.
+
+Endpoint:
+
+```
+POST /memory/ingest-doc
+```
+
+Options:
+
+- chunk_size
+- overlap
+
+This enables indexing larger documents for semantic search.
+
+---
+
+# Tech Stack
+
+## Backend
+
+- Python
+- FastAPI
+- Pydantic
+
+## AI
+
+- OpenAI compatible LLM APIs
+- Sentence Transformers embeddings
+
+## Database
+
+- PostgreSQL
+- pgvector
+
+## Infrastructure
+
+- Docker
+- Docker Compose
+
+## Testing
+
+- Pytest
+
+---
+
+# Project Structure
 
 ```
 app/
-├── api/           # Route modules
-│   ├── routes_health.py
-│   ├── routes_chat.py
-│   ├── routes_tools.py
-│   ├── routes_agent.py
-│   ├── routes_memory.py
-│   └── routes_docs_agent.py
-├── core/           # Config (Settings from .env)
-├── db/             # Session, models (MemoryChunk with vector embedding)
-├── schemas/        # Pydantic models for tool args
-├── services/       # LLM client, agent loop, vector memory, embeddings
-└── tools/          # Bio tools + registry
+├── api/          # API routes
+├── core/         # Configuration and settings
+├── db/           # Database models and session
+├── schemas/      # Pydantic schemas
+├── services/     # Agent logic, embeddings, RAG pipeline
+└── tools/        # Tool implementations
 ```
 
 ---
 
-## Prerequisites
+# Running the Project
 
-- **Python 3.10+**
-- **PostgreSQL** with **pgvector** (e.g. Docker: `pgvector/pgvector:pg16`)
-- **LLM API key** (Groq, OpenAI, or any OpenAI-compatible endpoint)
+## 1 Clone the repository
 
----
-
-## Setup
-
-### 1. Clone and virtual environment
-
-```bash
+```
 git clone <repo-url>
 cd agentic-rag-engine
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-### 2. PostgreSQL + pgvector
-
-```bash
-docker run --name agent-pgvector \
-  -e POSTGRES_USER=postgres \
-  -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=agentdb \
-  -p 5432:5432 \
-  -d pgvector/pgvector:pg16
-```
-
-Create extension and table (in `psql` or any client):
-
-```sql
-CREATE EXTENSION IF NOT EXISTS vector;
-CREATE TABLE IF NOT EXISTS memory_chunks (
-  id BIGSERIAL PRIMARY KEY,
-  text TEXT NOT NULL,
-  source TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  embedding vector(384) NOT NULL
-);
-```
-
-### 3. Environment
-
-Create `.env` in the project root:
-
-```env
-API_KEY=your_llm_api_key
-MODEL=llama-3.1-8b-instant
-BASE_URL=https://api.groq.com/openai/v1
-DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5432/<db_name>
-```
-
-### 4. Run the app
-
-```bash
-uvicorn app.main:app --reload --port 8000
-```
-
-API docs: **http://127.0.0.1:8000/docs**
-
----
-
-## API Overview
-
-| Method | Endpoint | Description |
-|--------|----------|--------------|
-| GET | `/health` | Health check |
-| POST | `/chat` | Simple chat (no tools) |
-| POST | `/agent/chat` | Agent: LLM picks tool + args, runs tool, returns reply |
-| GET | `/tools` | List registered tools and their schemas |
-| POST | `/tools/{name}/invoke` | Invoke a tool by name with `{"args": {...}}` |
-| POST | `/memory/ingest` | Ingest text (optional source); stored with embedding |
-| POST | `/memory/search` | Semantic search; returns top_k chunks with distance |
-| GET | `/memory/db-check` | Row count in `memory_chunks` |
-| POST | `/agent/ask-docs` | RAG: search memory → LLM answer from context |
-
-### Example: Ingest and ask
-
-```bash
-# Ingest a fact
-curl -X POST http://127.0.0.1:8000/memory/ingest \
-  -H "Content-Type: application/json" \
-  -d '{"text":"BRCA1 is a tumor suppressor gene involved in DNA repair.","source":"notes"}'
-
-# Ask a question (RAG)
-curl -X POST http://127.0.0.1:8000/agent/ask-docs \
-  -H "Content-Type: application/json" \
-  -d '{"question":"BRCA1 kya karta hai?","top_k":3}'
-```
-
-### Example: Agent with tools
-
-```bash
-curl -X POST http://127.0.0.1:8000/agent/chat \
-  -H "Content-Type: application/json" \
-  -d '{"message":"ATGC ka GC content batao"}'
 ```
 
 ---
 
-## What to add (for a stronger profile / deeper impression)
+## 2 Start services using Docker
 
-- **Tests** — `tests/` with pytest: unit tests for `bio_tools` (gc_content, reverse_complement, parse_hgvs), and API tests for `/memory/ingest`, `/memory/search`, `/agent/ask-docs` using FastAPI `TestClient`. Mention in README: “Run tests: `pytest`.”
-- **CI** — GitHub Actions workflow that runs `pytest` and optionally `ruff`/`black` on push/PR. README badge: “Tests passing.”
-- **Architecture / flow** — One short diagram (e.g. Mermaid in README): User → FastAPI → Agent loop vs Ask-docs (RAG) flow; where tools and vector memory fit.
-- **Design choices** — One subsection: why pgvector, why tool registry + Pydantic, why separate `/agent/chat` vs `/agent/ask-docs`. Shows you think about trade-offs.
-- **Run with Docker Compose** — Single `docker-compose up` that starts Postgres+pgvector and the app (or a “run locally” script). Recruiters can run it in one command.
-- **Security / env** — Note: “Never commit `.env`; use `.env.example` with placeholder values.” Optional: rate limiting or API key middleware.
-- **Performance / scale** — One line each: e.g. “Embeddings cached via `@lru_cache`,” “For large tables, consider ivfflat/HNSW index and tuning.”
+```
+docker compose up --build
+```
+
+This starts:
+
+- FastAPI application
+- PostgreSQL with pgvector
 
 ---
 
-## License
+## 3 Open API documentation
 
-MIT — see `LICENSE`.
+```
+http://127.0.0.1:8000/docs
+```
+
+You can test all endpoints from the Swagger UI.
+
+---
+
+# Example API Usage
+
+## Tool Agent
+
+```
+POST /agent/chat
+```
+
+Example:
+
+```
+{
+  "message": "ATGC ka GC content batao"
+}
+```
+
+---
+
+## Document Ingestion
+
+```
+POST /memory/ingest
+```
+
+Example:
+
+```
+{
+  "text": "BRCA1 is a tumor suppressor gene involved in DNA repair",
+  "source": "notes"
+}
+```
+
+---
+
+## RAG Question Answering
+
+```
+POST /agent/ask-docs
+```
+
+Example:
+
+```
+{
+  "question": "What does BRCA1 do?"
+}
+```
+
+---
+
+# Learning Goals
+
+This project was created to explore:
+
+- LLM agent orchestration
+- tool-enabled AI systems
+- vector search with pgvector
+- Retrieval-Augmented Generation (RAG)
+- AI backend architecture with FastAPI
+
+It serves as a **learning and portfolio project** demonstrating how modern AI applications are built.
+
+---
+
+# License
+
+MIT

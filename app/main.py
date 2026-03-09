@@ -1,22 +1,20 @@
 import logging
-from fastapi import FastAPI
 from contextlib import asynccontextmanager
 
-from app.core.config import settings
-from app.tools.registry import registry
-from app.tools.bio_tools import gc_content, reverse_complement, parse_hgvs
-from app.schemas.tools import GcContentArgs, ReverseComplementArgs, ParseHgvsArgs
+from fastapi import FastAPI
 
-from app.api.routes_tools import router as tools_router
 from app.api.routes_agent import router as agent_router
-from app.api.routes_health import router as health_router
-from app.api.routes_chat import router as chat_router
-from app.api.routes_memory import router as memory_router
-from app.api.routes_docs_agent import router as docs_agent_router
 from app.api.routes_agent_run import router as agent_run_router
-
+from app.api.routes_chat import router as chat_router
+from app.api.routes_docs_agent import router as docs_agent_router
+from app.api.routes_health import router as health_router
+from app.api.routes_memory import router as memory_router
+from app.api.routes_tools import router as tools_router
+from app.core.config import settings
 from app.db.session import init_db
-
+from app.schemas.tools import GcContentArgs, ParseHgvsArgs, ReverseComplementArgs
+from app.tools.bio_tools import gc_content, parse_hgvs, reverse_complement
+from app.tools.registry import registry
 
 # Logging config
 logging.basicConfig(

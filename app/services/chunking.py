@@ -1,9 +1,9 @@
 # app/services/chunking.py
 
 from __future__ import annotations
-from typing import List
 
-def chunk_text(text: str, chunk_size: int = 700, overlap: int = 120) -> List[str]:
+
+def chunk_text(text: str, chunk_size: int = 700, overlap: int = 120) -> list[str]:
     """
     Safe character-based chunking.
     - chunk_size: approx characters per chunk
@@ -20,7 +20,7 @@ def chunk_text(text: str, chunk_size: int = 700, overlap: int = 120) -> List[str
     if overlap >= chunk_size:
         raise ValueError("overlap must be < chunk_size")
 
-    chunks: List[str] = []
+    chunks: list[str] = []
     start = 0
     n = len(text)
 

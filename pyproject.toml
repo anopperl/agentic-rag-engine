@@ -1,0 +1,54 @@
+[project]
+name = "agentic-rag-engine"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "black>=26.3.0",
+    "fastapi>=0.135.1",
+    "httpx>=0.28.1",
+    "isort>=8.0.1",
+    "numpy>=2.4.3",
+    "openai>=2.26.0",
+    "pgvector>=0.4.2",
+    "pre-commit>=4.5.1",
+    "psycopg[binary]>=3.3.3",
+    "pydantic>=2.12.5",
+    "pydantic-settings>=2.13.1",
+    "pytest>=9.0.2",
+    "python-dotenv>=1.2.2",
+    "requests>=2.32.5",
+    "ruff>=0.15.5",
+    "sentence-transformers>=5.2.3",
+    "sqlalchemy>=2.0.48",
+    "uvicorn[standard]>=0.41.0",
+]
+
+[tool.black]
+line-length = 88
+target-version = ["py312"]
+exclude = '''
+/(
+  \.venv
+  | build
+  | dist
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 88
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+pythonpath = ["."]

@@ -1,8 +1,16 @@
-
 def reverse_complement(seq: str) -> str:
-    comp = {"A": "T", "T": "A", "G": "C", "C": "G",
-            "a": "t", "t": "a", "g": "c", "c": "g"}
+    comp = {
+        "A": "T",
+        "T": "A",
+        "G": "C",
+        "C": "G",
+        "a": "t",
+        "t": "a",
+        "g": "c",
+        "c": "g",
+    }
     return "".join(comp.get(b, b) for b in reversed(seq))
+
 
 def gc_content(seq: str) -> float:
     seq = seq.upper()
@@ -11,6 +19,7 @@ def gc_content(seq: str) -> float:
     if total == 0:
         return 0.0
     return round((gc / total) * 100, 2)
+
 
 def parse_hgvs(hgvs: str) -> dict:
     # simple parser (basic)

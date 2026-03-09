@@ -1,7 +1,9 @@
 memory_store = []
 
+
 def ingest_text(text: str):
     memory_store.append(text)
+
 
 def search_text(query: str):
     results = []

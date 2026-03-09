@@ -1,0 +1,53 @@
+# repos:
+#   - repo: https://github.com/psf/black
+#     rev: 24.4.2
+#     hooks:
+#       - id: black
+
+#   - repo: https://github.com/astral-sh/ruff-pre-commit
+#     rev: v0.5.0
+#     hooks:
+#       - id: ruff
+#         args: [--fix]
+
+#   - repo: https://github.com/pycqa/isort
+#     rev: 5.13.2
+#     hooks:
+#       - id: isort
+
+#   - repo: local
+#     hooks:
+#       - id: pytest
+#         name: pytest
+#         entry: pytest
+#         language: system
+#         types: [python]
+
+repos:
+  - repo: local
+    hooks:
+      - id: black
+        name: black formatter
+        entry: black .
+        language: system
+        types: [python]
+
+      - id: ruff
+        name: ruff linter
+        entry: ruff check --fix
+        language: system
+        types: [python]
+
+      - id: isort
+        name: isort imports
+        entry: isort
+        language: system
+        types: [python]
+
+      - id: pytest
+        name: run tests
+        entry: pytest
+        language: system
+        pass_filenames: false
+        always_run: true
+        types: [python]

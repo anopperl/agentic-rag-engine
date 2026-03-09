@@ -1,13 +1,15 @@
 # app/db/models.py
 
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import Text
 from pgvector.sqlalchemy import Vector
+from sqlalchemy import Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 DIM = 384
 
+
 class Base(DeclarativeBase):
     pass
+
 
 class MemoryChunk(Base):
     __tablename__ = "memory_chunks"

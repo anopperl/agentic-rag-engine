@@ -1,12 +1,10 @@
 from openai import OpenAI
+
 from app.core.config import Settings
 
 
 def get_llm_client(settings: Settings):
-    return OpenAI(
-        api_key=settings.api_key,
-        base_url=settings.base_url
-    )
+    return OpenAI(api_key=settings.api_key, base_url=settings.base_url)
 
 
 async def generate_reply(message: str, settings: Settings) -> str:
@@ -16,11 +14,12 @@ async def generate_reply(message: str, settings: Settings) -> str:
         model=settings.model,
         messages=[
             {"role": "system", "content": "You are a helpful assistant."},
-            {"role": "user", "content": message}
-        ]
+            {"role": "user", "content": message},
+        ],
     )
 
     return response.choices[0].message.content
+
 
 # import httpx
 # from app.core.config import Settings

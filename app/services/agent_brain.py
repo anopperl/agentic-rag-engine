@@ -1,14 +1,16 @@
 from __future__ import annotations
-from typing import Any, Dict
-import logging
 
-from app.services.agent_loop import run_agent
-from app.services.vector_memory import search
-from app.services.llm import get_llm_client
+import logging
+from typing import Any
+
 from app.core.config import Settings
+from app.services.agent_loop import run_agent
+from app.services.llm import get_llm_client
 from app.services.planner import plan_route
+from app.services.vector_memory import search
 
 logger = logging.getLogger(__name__)
+
 
 def _needs_tool_after_memory(message: str) -> bool:
     msg = message.lower()
@@ -30,7 +32,7 @@ async def run_brain(
     top_k: int = 3,
     threshold: float = 0.7,
     source: str | None = None,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Brain routes request to:
     1) tool

@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+
 from app.core.config import Settings, get_settings
 from app.services.llm import generate_reply
+
 router = APIRouter()
 
 

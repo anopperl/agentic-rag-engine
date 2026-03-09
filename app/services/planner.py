@@ -1,11 +1,9 @@
 # app/services/planner.py
 
 from __future__ import annotations
-from typing import Dict, Any
 
-from app.services.llm import get_llm_client
 from app.core.config import Settings
-
+from app.services.llm import get_llm_client
 
 PLANNER_SYSTEM_PROMPT = """
 You are an AI planner for an agent system.

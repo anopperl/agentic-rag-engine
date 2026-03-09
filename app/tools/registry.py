@@ -1,17 +1,19 @@
-from typing import Callable, Any, Dict, Optional, Type, List
+from collections.abc import Callable
+from typing import Any
+
 from openai import BaseModel
 
 
 class ToolRegistry:
     def __init__(self) -> None:
-        self._tools: Dict[str, dict] = {}
+        self._tools: dict[str, dict] = {}
 
     def register(
         self,
         name: str,
         description: str,
         handler: Callable[..., Any],
-        args_model: Optional[Type[BaseModel]] = None,
+        args_model: type[BaseModel] | None = None,
     ) -> None:
         self._tools[name] = {
             "name": name,
@@ -20,7 +22,7 @@ class ToolRegistry:
             "args_model": args_model,
         }
 
-    def list_tools(self) -> List[dict]:
+    def list_tools(self) -> list[dict]:
         """Safe metadata for LLM/UI."""
         out = []
         for t in self._tools.values():
@@ -36,7 +38,7 @@ class ToolRegistry:
             )
         return out
 
-    def get(self, name: str) -> Optional[dict]:
+    def get(self, name: str) -> dict | None:
         return self._tools.get(name)
 
 

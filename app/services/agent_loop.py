@@ -1,14 +1,14 @@
 # app/services/agent_loop.py
 
 import json
-from typing import Any, Dict, Optional
+from typing import Any
 
 from app.core.config import Settings
 from app.services.llm import get_llm_client
 from app.tools.registry import registry
 
 
-def _extract_json(text: str) -> Optional[dict]:
+def _extract_json(text: str) -> dict | None:
     """Extract and parse JSON from LLM output (handles ```json fences)."""
     if not text:
         return None
@@ -26,7 +26,7 @@ def _extract_json(text: str) -> Optional[dict]:
         return None
 
     try:
-        return json.loads(t[a: b + 1])
+        return json.loads(t[a : b + 1])
     except Exception:
         return None
 
@@ -79,7 +79,7 @@ async def run_agent(message: str, settings: Settings) -> str:
         return normal.choices[0].message.content or ""
 
     tool_name = decision.get("tool")
-    raw_args: Dict[str, Any] = decision.get("args") or {}
+    raw_args: dict[str, Any] = decision.get("args") or {}
 
     # No tool -> normal chat
     if tool_name is None:

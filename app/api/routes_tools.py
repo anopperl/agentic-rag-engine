@@ -1,15 +1,19 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+
 from app.tools.registry import registry
 
 router = APIRouter()
 
+
 class InvokeRequest(BaseModel):
     args: dict
+
 
 @router.get("/tools")
 def list_tools():
     return {"tools": registry.list_tools()}
+
 
 @router.post("/tools/{name}/invoke")
 def invoke_tool(name: str, req: InvokeRequest):
